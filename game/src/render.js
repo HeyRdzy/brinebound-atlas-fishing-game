@@ -31,6 +31,7 @@ export function drawScene(ctx, st, t, particles){
   drawFisher(ctx, st, t);
   drawLineAndBobber(ctx, st, horizon, t);
   drawParticles(ctx, particles);
+  drawForeground(ctx, t);
   if(st.weather===3||st.weather===5) drawRain(ctx, t, st.weather===5);
   if(st.weather===4) drawFog(ctx, t);
   drawVignette(ctx);
@@ -56,7 +57,16 @@ function drawCelestial(ctx, st, t){
       ctx.lineWidth=22-band*5; ctx.stroke(); } }
 }
 function drawBackdrop(ctx, st, water, horizon, t){
-  ctx.fillStyle='rgba(30,48,64,0.55)';
+  // parallax far range — pale, slow, gives the scene its depth
+  ctx.fillStyle='rgba(120,150,175,0.38)';
+  ctx.beginPath(); ctx.moveTo(0,horizon);
+  [330,205,295,175,280,225,330].forEach((y,i)=>ctx.lineTo(i*(W/6)+Math.sin(t*0.05+i)*4,y));
+  ctx.lineTo(W,horizon); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.35)'; // snow caps on the far range
+  [205,175,225].forEach((y,i)=>{ const x=(i*2+1)*(W/6);
+    ctx.beginPath(); ctx.moveTo(x-17,y+20); ctx.lineTo(x,y); ctx.lineTo(x+17,y+20);
+    ctx.lineTo(x+6,y+13); ctx.lineTo(x,y+19); ctx.lineTo(x-6,y+13); ctx.closePath(); ctx.fill(); });
+  ctx.fillStyle='rgba(30,48,64,0.62)';
   ctx.beginPath(); ctx.moveTo(0,horizon);
   const peaks = water.kind==='fjord'||water.kind==='arctic' ? [300,150,260,110,240,170,300]
     : water.kind==='volcanic' ? [330,210,300,180,320,240,330] : [360,290,340,270,350,300,360];
@@ -190,7 +200,7 @@ function drawLineAndBobber(ctx, st, horizon, t){
   if(nibbling||biting||st.phase==='waiting'){
     const rings = biting?4: nibbling?3:1;
     for(let i=0;i<rings;i++){ const phase=((t*(biting?1.6:0.9))+i/rings)%1;
-      ctx.beginPath(); ctx.ellipse(b.x,b.y,8+phase*(biting?64:40),(8+phase*(biting?64:40))*0.32,0,0,7);
+      ctx.beginPath(); ctx.ellipse(b.x,b.y,10+phase*(biting?92:62),(10+phase*(biting?92:62))*0.32,0,0,7);
       ctx.strokeStyle= biting?`rgba(255,210,90,${0.9-phase*0.8})`:`rgba(255,255,255,${0.55-phase*0.45})`;
       ctx.lineWidth=biting?3:2; ctx.stroke(); } }
   // bobber
@@ -213,6 +223,15 @@ export function drawFish(ctx, x, y, hook, t, running){
   ctx.beginPath(); ctx.arc(14,0,9,-1.1,1.1); ctx.stroke();
   ctx.restore();
 }
+function drawForeground(ctx, t){ // near reeds, bottom corners — foreground parallax
+  ctx.strokeStyle='rgba(8,20,16,0.85)'; ctx.lineCap='round';
+  for(let i=0;i<34;i++){ const side=i<17?0:1;
+    const x= side? W-8-(i-17)*11 : 8+i*11;
+    const hgt=54+((i*41)%70), sway=Math.sin(t*1.3+i)*5;
+    ctx.lineWidth=3.4; ctx.beginPath(); ctx.moveTo(x,H);
+    ctx.quadraticCurveTo(x+sway*0.4,H-hgt*0.6,x+sway,H-hgt); ctx.stroke();
+    ctx.fillStyle='rgba(8,20,16,0.9)';
+    ctx.beginPath(); ctx.ellipse(x+sway,H-hgt,3.4,9,sway*0.04,0,7); ctx.fill(); } }
 function drawRain(ctx,t,storm){ ctx.strokeStyle='rgba(190,215,240,0.55)'; ctx.lineWidth=1.6;
   ctx.beginPath();
   for(let i=0;i<(storm?170:100);i++){ const x=(i*97+t*(storm?620:420))%(W+80)-40;
